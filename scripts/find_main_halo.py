@@ -1,20 +1,3 @@
-# import pandas as pd
-# import numpy as np
-# from astropy.io import fits
-# from pNbody import Nbody
-# from wdm_cnn.evaluation.metrics import get_summary
-# from pathlib import Path
-# from config import UZH_ROOT, UZH_THESIS, DEFAULT_SNAPSHOTS
-# from wdm_cnn.data.loaders import dm_models_for
-
-# input_path = UZH_ROOT / "input_images"
-# dm_models = dm_models_for(5)
-# snapshots = DEFAULT_SNAPSHOTS
-# ages = ['474', '405', '342', '284', '231', '187', '144', '104', '066', '031', '000']
-
-# halos = np.sort((input_path / "100").iterdir())
-# print(f"{len(halos)} Halos found: {halos}")
-
 #!/usr/bin/env python3
 """Find the main halo (row index in the AHF file) for every zoom run and snapshot.
 
@@ -77,8 +60,6 @@ MASS_TOL = 0.5                     # |M/M_ref - 1| above this -> MASS_JUMP
 POS = ["Xc", "Yc", "Zc"]
 VEL = ["VXc", "VYc", "VZc"]
 DM_MODELS = dm_models_for(5)
-
-
 
 
 def read_ahf(path):
@@ -153,7 +134,7 @@ def main():
                     help="full halo directory names; default: all FB15_h*_L11_* found")
     ap.add_argument("--dms", nargs="+", default=DM_MODELS)
     ap.add_argument("--snaps", nargs="+", type=int, default=DEFAULT_SNAPSHOTS)
-    ap.add_argument("--overrides", default="resources/halo_index_overrides.csv")
+    ap.add_argument("--overrides", default="resources/halo_index_overrides.csv")    # what if there is no override file?
     ap.add_argument("--compare", default=None, help="old results CSV to diff against")
     ap.add_argument("-o", "--output", default="halo_index_results.csv")
     args = ap.parse_args()
@@ -172,17 +153,17 @@ def main():
     rows, missing = [], []
 
     for halo in halos:
-        nr = halo_number(halo)
-        prow = parent.iloc[nr]  # parent catalogue row nr is halo nr
-        if prow["ID"] != nr:
-            print(f"WARNING: parent row {nr} has ID {prow['ID']}")
+        halo_nr = halo_number(halo)
+        prow = parent.iloc[halo_nr]  # parent catalogue row nr is halo nr
+        if prow["ID"] != halo_nr:
+            print(f"WARNING: parent row {halo_nr} has ID {prow['ID']}")
         for dm in args.dms:
             ref_mass, ref_vel, ref_pos = prow["Mvir"], prow[VEL].to_numpy(float), None
 
             for snap in snaps:
                 files = glob.glob(f"{analysis}/{halo}/{dm}/halo/{snap:03d}/*.AHF_halos")
-                if len(files) != 1:
-                    missing.append((nr, dm, snap, len(files)))
+                if len(files) != 1: # use == 0 ?
+                    missing.append((halo_nr, dm, snap, len(files)))
                     if ref_pos is None:
                         break  # no z=0 file -> nothing to anchor on
                     continue
@@ -198,11 +179,11 @@ def main():
                                 ("centre", ref_dist[cand])]
                 else:                # tracking: position -> velocity
                     ref_dist = periodic_dist(pos, ref_pos)
-                    criteria = [("position", ref_dist[cand]), ("velocity", vel_diff)]
+                    criteria = [("position", ref_dist[cand]), ("velocity", vel_diff), ("mass", mass_dev)]   # position most important if ref_pos is given
                 idx, method, ratio, flag = decide(criteria)
                 auto_idx = idx
 
-                key = (nr, dm, snap)
+                key = (halo_nr, dm, snap)
                 if key in overrides:
                     idx, method, flag = overrides[key], "override", "MANUAL_OVERRIDE"
                 dist = float(ref_dist[idx])
@@ -212,7 +193,7 @@ def main():
                 if flag == "OK" and mdev > MASS_TOL:
                     flag = "MASS_JUMP"
 
-                rows.append(dict(halo_nr=nr, dm=dm, snap=snap, haloIndex=idx,
+                rows.append(dict(halo_nr=halo_nr, dm=dm, snap=snap, haloIndex=idx,
                                  haloID=int(df["ID"].iloc[idx]), flag=flag, method=method,
                                  mass_dev=mdev, dist_ckpch=dist, dist_ratio=ratio,
                                  auto_haloIndex=auto_idx))
