@@ -399,6 +399,10 @@ def phasediagram_plot(histograms, snap, region=8000):
 
     for ax, dm in zip(axes, histograms.keys()):
         res = histograms[dm]
+        if res is None:                       # <- new: model has no snapshot here
+            ax.text(0.5, 0.5, 'MISSING', ha='center', va='center', transform=ax.transAxes)
+            ax.set_title(dm)
+            continue
         dens_sel = res[5]
         temp_sel = res[4]
         h = ax.hist2d(np.log10(dens_sel), 
@@ -428,13 +432,13 @@ input_imgs_path = '/shares/feldmann.ics.mnf.uzh/Santiago/input_images'
 production_runs_path = '/shares/feldmann.ics.mnf.uzh/Santiago/production_runs'
 for sub in ['dm_lss', 'gas_temperature', 'gas_density', 'phasediagrams']:
     os.makedirs(os.path.join(output_path_base, sub), exist_ok=True)
-    
+
 snaps_4_images = ['060', '063','066', '069', '072', '075', '080', '085', '090', '095', '100']
 snaps = [15, 40, 100]
 dm_models_DM = ['wdm03d5', 'wdm03d5_DM', 'wdm05', 'wdm05_DM', 'wdm07d5', 'wdm07d5_DM', 'wdm10', 'wdm10_DM', 'cdm', 'cdm_DM']
 dm_models = ['wdm03d5', 'wdm05', 'wdm07d5', 'wdm10', 'cdm']
 
-halos = sorted(os.listdir(input_imgs_path)) # Change! 
+halos = sorted(os.listdir(input_imgs_path))
 
 df_HaloIndex = pd.read_csv('/shares/feldmann.ics.mnf.uzh/Santiago/Thesis/halo_index_results.csv')
 for halo in halos:
