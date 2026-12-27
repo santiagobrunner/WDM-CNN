@@ -171,27 +171,29 @@ def inspect_halo(nr, df, halo, analysis, images, chosen, outdir, tag=""):
     key = "blue ring = auto, red ring = old, star = reference"
     grid(rows, snaps, dms, draw_cand, f"halo {nr}: candidates ({key})",
          os.path.join(outdir, f"h{nr}_candidates{tag}.png"))
-    grid(rows, snaps, dms, draw_img, f"halo {nr}: mock images (LOS 00)",
-         os.path.join(outdir, f"h{nr}_images{tag}.png"))
-
+    if images:
+        grid(rows, snaps, dms, draw_img, f"halo {nr}: mock images (LOS 00)",
+             os.path.join(outdir, f"h{nr}_images{tag}.png"))
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--auto", default="halo_index_auto.csv", help="output of find_main_halo.py")
+    ap.add_argument("--old", default=None, help="old results CSV (differing rows count as ambiguous)")
     ap.add_argument("--halos", nargs="+", type=int, default=None,
                     help="halo numbers; default: all halos with an ambiguous row")
     ap.add_argument("--dms", nargs="+", default=None, help="only these DM models, e.g. wdm07d5 cdm")
     ap.add_argument("--snaps", nargs="+", type=int, default=None,
                     help="only these snapshots, e.g. 100 95 90")
     ap.add_argument("--base-path", default="/shares/feldmann.ics.mnf.uzh")
-    ap.add_argument("--images", default=None, help="default: <base>/Santiago/halo_images")
+    ap.add_argument("--images", default=None, help="default: <base>/Santiago/input_images")
     ap.add_argument("-o", "--outdir", default="inspect")
+    ap.add_argument("--no-images", action="store_true", help="skip the mock-image grid")
     args = ap.parse_args()
 
     base = args.base_path
     analysis = f"{base}/data/FIREbox/zooms/analysis"
-    images_path = args.images or f"{base}/Santiago/halo_images"
+    images_path = args.images or f"{base}/Santiago/input_images"
 
     df_halo_index = pd.read_csv(args.auto)
     df_halo_index["old"] = np.nan
@@ -225,8 +227,8 @@ def main():
         if not dirs:
             print(f"no zoom directory for halo {nr}")
             continue
-        inspect_halo(nr, view, os.path.basename(dirs[0]), analysis, images_path,
-                     chosen, args.outdir, tag)
+        inspect_halo(nr, view, os.path.basename(dirs[0]), analysis,
+                     None if args.no_images else images_path, chosen, args.outdir, tag)
         print(f"halo {nr} done")
 
 
